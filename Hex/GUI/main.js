@@ -392,6 +392,87 @@ $(document).ready(function() {
         $("#pop_up_container").css("display", "none");
 
     });
+
+    $("#saveGame").click(function() {
+        if (steps.length === 0) {
+            alert("No game data to save.");
+            return;
+        }
+
+        // Build move list by diffing consecutive board states
+        const moves = [];
+        let prevEnv = {};
+
+        for (let i = 0; i < steps.length; i++) {
+            const curEnv = steps[i].env || {};
+            const curPlayer = steps[i].active_player || "Unknown";
+
+            // Find cells in curEnv that weren't in prevEnv (= the new move)
+            const prevKeys = new Set(Object.keys(prevEnv));
+            const newMoves = [];
+            for (const key in curEnv) {
+                if (!prevKeys.has(key)) {
+                    const [row, col] = key.split("(")[1].split(")")[0].split(",").map(Number);
+                    const pieceType = curEnv[key].piece_type;
+                    // The player who JUST moved is the one who is NOT the active_player
+                    // (active_player is who plays NEXT)
+                    let playedBy = "Unknown";
+                    // Determine from piece color + player names
+                    if (playersName[pieceType]) {
+                        playedBy = playersName[pieceType];
+                    }
+                    newMoves.push({
+                        row: row,
+                        col: col,
+                        color: pieceType,
+                        played_by: playedBy
+                    });
+                }
+            }
+
+            if (newMoves.length > 0) {
+                for (const move of newMoves) {
+                    moves.push({
+                        move_number: moves.length + 1,
+                        step_index: i,
+                        row: move.row,
+                        col: move.col,
+                        color: move.color,
+                        played_by: move.played_by,
+                        position: `(${move.row}, ${move.col})`
+                    });
+                }
+            }
+
+            prevEnv = curEnv;
+        }
+
+        // Build the final JSON
+        const gameData = {
+            game_info: {
+                board_size: gridSize,
+                total_moves: moves.length,
+                total_steps: steps.length,
+                players: { ...playersName },
+                saved_at: new Date().toISOString()
+            },
+            moves: moves,
+            final_board: steps.length > 0 ? steps[steps.length - 1].env : {}
+        };
+
+        // Download as JSON file
+        const jsonStr = JSON.stringify(gameData, null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        a.href = url;
+        a.download = `hex_game_${timestamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
     connect_handler = () => {
         socket = io("ws://" + $("#hostname")[0].value + ":" + $("#port")[0].value + "", {
             reconnection: false,
