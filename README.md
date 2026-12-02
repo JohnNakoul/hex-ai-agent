@@ -1,5 +1,7 @@
 # Hex AI Agent
 
+> 🥈 **2nd place out of 100+ agents** in a Hex AI tournament.
+
 A game-playing agent for **Hex** (the connection board game) written in Python. The bot, *Skinner*, searches the game tree with minimax and alpha-beta pruning, and scores positions by computing each player's shortest remaining connection path.
 
 ## How it works
